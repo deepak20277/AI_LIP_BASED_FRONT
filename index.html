@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 AI Lip Reading System - Advanced</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --accent-color: #00d4ff;
+            --success-color: #00ff88;
+            --warning-color: #ffaa00;
+            --error-color: #ff4455;
+            --dark-bg: #0a0a1a;
+            --card-bg: rgba(30, 30, 60, 0.8);
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 50%, #16213e 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ==================== HEADER ==================== */
+        .header {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--accent-color);
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 212, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #00d4ff, #ff006e, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(30deg); }
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        /* ==================== MAIN CONTAINER ==================== */
+        .main-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            padding: 25px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* ==================== VIDEO SECTION ==================== */
+        .video-section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            border: 2px solid var(--accent-color);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 212, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .video-section:hover {
+            box-shadow: 0 12px 48px rgba(0, 212, 255, 0.25);
+            border-color: #ff006e;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent-color);
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 30px;
+            background: linear-gradient(180deg, var(--accent-color), #ff006e);
+            border-radius: 2px;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0, 212, 255, 0.2);
+            margin-bottom: 20px;
+        }
+
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 15px;
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            border-radius: 15px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 4px solid var(--success-color);
+            border-radius: 8px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--success-color);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--success-color); }
+            50% { opacity: 0.7; box-shadow: 0 0 10px 5px rgba(0, 255, 136, 0.3); }
+        }
+
+        .status-indicator.inactive .status-dot {
+            background: var(--warning-color);
+            animation: none;
+        }
+
+        .status-indicator.error .status-dot {
+            background: var(--error-color);
+            animation: pulse-error 1s infinite;
+        }
+
+        @keyframes pulse-error {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ==================== CONTROLS ==================== */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s ease;
+            z-index: -1;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 25px rgba(245, 87, 108, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent-color), #ff006e);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-accent:hover {
+            box-shadow: 0 6px 25px rgba(0, 212, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ==================== ALERT MESSAGES ==================== */
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert.success {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--success-color);
+            border-left-color: var(--success-color);
+        }
+
+        .alert.error {
+            background: rgba(255, 68, 85, 0.15);
+            color: var(--error-color);
+            border-left-color: var(--error-color);
+        }
+
+        .alert.info {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--accent-color);
+            border-left-color: var(--accent-color);
+        }
+
+        /* ==================== RESULTS SECTION ==================== */
+        .results-section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            border: 2px solid #ff006e;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(255, 0, 110, 0.15);
+            max-height: calc(100vh - 150px);
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .results-section:hover {
+            box-shadow: 0 12px 48px rgba(255, 0, 110, 0.25);
+        }
+
+        .prediction-box {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(255, 0, 110, 0.1));
+            border: 2px solid var(--accent-color);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.2);
+            animation: boxGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes boxGlow {
+            0%, 100% { box-shadow: 0 4px 15px rgba(0, 212, 255, 0.2); }
+            50% { box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4); }
+        }
+
+        .prediction-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .prediction-text {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: textPulse 0.6s ease;
+        }
+
+        @keyframes textPulse {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .confidence-container {
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), #ff006e);
+            width: 0%;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* ==================== METRICS ==================== */
+        .metrics {
+            margin-top: 25px;
+        }
+
+        .metrics-title {
+            font-size: 1.3rem;
+            color: #ff006e;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .metric-item {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .metric-item:hover {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: rgba(102, 126, 234, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-color), #ff006e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ==================== HISTORY ==================== */
+        .history-section {
+            margin-top: 25px;
+        }
+
+        .history-title {
+            font-size: 1.3rem;
+            color: var(--success-color);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(102, 126, 234, 0.1));
+            border-left: 4px solid var(--success-color);
+            border-radius: 8px;
+            padding: 12px;
+            animation: slideInLeft 0.3s ease;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .history-item:hover {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(102, 126, 234, 0.2));
+            transform: translateX(5px);
+        }
+
+        .history-text {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .history-confidence {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* ==================== THRESHOLD SLIDER ==================== */
+        .threshold-container {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .threshold-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, var(--primary-gradient));
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-color), #ff006e);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-color), #ff006e);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .prediction-text {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 15px;
+                gap: 15px;
+            }
+
+            .video-section,
+            .results-section {
+                padding: 15px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* ==================== SCROLLBAR ==================== */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--accent-color), #ff006e);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #ff006e, var(--accent-color));
+        }
+
+        /* ==================== LOADING SPINNER ==================== */
+        .loading-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading-container.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Spinner -->
+    <div class="loading-container" id="loadingContainer">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>🎬 AI LIP READING SYSTEM</h1>
+        <p>Advanced Real-Time Lip Movement Detection & Speech Prediction</p>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Video Section -->
+        <div class="video-section">
+            <h2 class="section-title">📹 Live Camera Feed</h2>
+
+            <div class="status-indicator" id="statusIndicator">
+                <div class="status-dot"></div>
+                <span id="statusText">Ready to start</span>
+            </div>
+
+            <div class="video-container">
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn">
+                    <span>▶</span> Start Camera
+                </button>
+                <button class="btn btn-secondary" id="stopBtn" disabled>
+                    <span>⏹</span> Stop Camera
+                </button>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-accent" id="listenBtn">
+                    <span>🎤</span> Start Listening
+                </button>
+                <button class="btn btn-accent" id="stopListenBtn" disabled>
+                    <span>🔇</span> Stop Listening
+                </button>
+            </div>
+
+            <button class="btn btn-secondary" id="clearHistoryBtn" style="width: 100%;">
+                <span>🗑️</span> Clear History
+            </button>
+
+            <div class="alert" id="alert"></div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section">
+            <h2 class="section-title">🎯 Prediction Results</h2>
+
+            <!-- Prediction Box -->
+            <div class="prediction-box">
+                <div class="prediction-label">Current Prediction</div>
+                <div class="prediction-text" id="predictionText">Waiting...</div>
+                <div class="confidence-container">
+                    <div class="confidence-label">
+                        <span>Confidence Level</span>
+                        <span id="confidenceValue">0%</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metrics -->
+            <div class="metrics">
+                <h3 class="metrics-title">📊 System Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric-item">
+                        <div class="metric-label">FPS</div>
+                        <div class="metric-value" id="fpsValue">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Inference (ms)</div>
+                        <div class="metric-value" id="inferenceTimeValue">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Predictions Made</div>
+                        <div class="metric-value" id="predictionCountValue">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Model Status</div>
+                        <div class="metric-value" id="modelStatusValue">Checking...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confidence Threshold -->
+            <div class="threshold-container">
+                <div class="threshold-label">
+                    <span>Confidence Threshold</span>
+                    <span id="thresholdValue">0.5</span>
+                </div>
+                <input type="range" id="thresholdSlider" min="0" max="1" step="0.1" value="0.5">
+            </div>
+
+            <!-- History -->
+            <div class="history-section">
+                <h3 class="history-title">📜 Prediction History</h3>
+                <div class="history-list" id="historyList">
+                    <div style="text-align: center; color: var(--text-secondary);">No predictions yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+
+    <script>
+        class AdvancedLipReaderSystem {
+            constructor() {
+                // DOM Elements
+                this.video = document.getElementById('video');
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Buttons
+                this.startBtn = document.getElementById('startBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.listenBtn = document.getElementById('listenBtn');
+                this.stopListenBtn = document.getElementById('stopListenBtn');
+                this.clearHistoryBtn = document.getElementById('clearHistoryBtn');
+                
+                // UI Elements
+                this.predictionText = document.getElementById('predictionText');
+                this.confidenceValue = document.getElementById('confidenceValue');
+                this.confidenceFill = document.getElementById('confidenceFill');
+                this.statusIndicator = document.getElementById('statusIndicator');
+                this.statusText = document.getElementById('statusText');
+                this.alertEl = document.getElementById('alert');
+                this.historyList = document.getElementById('historyList');
+                this.loadingContainer = document.getElementById('loadingContainer');
+                
+                // Metrics
+                this.fpsValue = document.getElementById('fpsValue');
+                this.inferenceTimeValue = document.getElementById('inferenceTimeValue');
+                this.predictionCountValue = document.getElementById('predictionCountValue');
+                this.modelStatusValue = document.getElementById('modelStatusValue');
+                this.thresholdSlider = document.getElementById('thresholdSlider');
+                this.thresholdValue = document.getElementById('thresholdValue');
+                
+                // State
+                this.isRunning = false;
+                this.isListening = false;
+                this.faceMesh = null;
+                this.predictions = [];
+                this.frameCount = 0;
+                this.fps = 0;
+                this.lastFrameTime = Date.now();
+                this.inferenceTime = 0;
+                this.confidenceThreshold = 0.5;
+                
+                // Lip landmark indices
+                this.lipLandmarks = [61, 84, 17, 314, 405, 320, 307, 375, 321, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95, 185, 40, 39, 37, 0, 269, 270, 267, 271, 272, 11, 12, 13, 15, 16, 18, 200];
+                
+                this.init();
+            }
+
+            async init() {
+                try {
+                    this.showLoading(true);
+                    
+                    // Initialize FaceMesh
+                    await this.initializeFaceMesh();
+                    
+                    // Setup event listeners
+                    this.setupEventListeners();
+                    
+                    // Check server status
+                    await this.checkServerStatus();
+                    
+                    this.showLoading(false);
+                    this.showAlert('System initialized successfully!', 'success');
+                    this.modelStatusValue.textContent = 'Ready';
+                } catch (error) {
+                    console.error('Initialization error:', error);
+                    this.showAlert('Initialization failed: ' + error.message, 'error');
+                    this.showLoading(false);
+                }
+            }
+
+            async initializeFaceMesh() {
+                const FaceMesh = window.FaceMesh;
+                this.faceMesh = new FaceMesh({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
+                    }
+                });
+
+                this.faceMesh.setOptions({
+                    maxNumFaces: 1,
+                    refineLandmarks: true,
+                    minDetectionConfidence: 0.7,
+                    minTrackingConfidence: 0.5
+                });
+
+                this.faceMesh.onResults((results) => this.onFaceMeshResults(results));
+            }
+
+            setupEventListeners() {
+                this.startBtn.addEventListener('click', () => this.startCamera());
+                this.stopBtn.addEventListener('click', () => this.stopCamera());
+                this.listenBtn.addEventListener('click', () => this.startListening());
+                this.stopListenBtn.addEventListener('click', () => this.stopListening());
+                this.clearHistoryBtn.addEventListener('click', () => this.clearHistory());
+                this.thresholdSlider.addEventListener('input', (e) => {
+                    this.confidenceThreshold = parseFloat(e.target.value);
+                    this.thresholdValue.textContent = this.confidenceThreshold.toFixed(1);
+                });
+            }
+
+            async checkServerStatus() {
+                try {
+                    const response = await fetch('/api/status');
+                    const data = await response.json();
+                    
+                    if (data.model_loaded) {
+                        this.modelStatusValue.textContent = '✅ Loaded';
+                        this.modelStatusValue.style.color = 'var(--success-color)';
+                    } else {
+                        this.modelStatusValue.textContent = '⚠️ Not Loaded';
+                        this.modelStatusValue.style.color = 'var(--warning-color)';
+                    }
+                } catch (error) {
+                    this.modelStatusValue.textContent = '❌ Error';
+                    this.modelStatusValue.style.color = 'var(--error-color)';
+                }
+            }
+
+            async startCamera() {
+                try {
+                    const constraints = {
+                        video: {
+                            width: { ideal: 640 },
+                            height: { ideal: 480 },
+                            frameRate: { ideal: 30 }
+                        }
+                    };
+
+                    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.video.srcObject = stream;
+
+                    this.video.onloadedmetadata = () => {
+                        this.canvas.width = this.video.videoWidth;
+                        this.canvas.height = this.video.videoHeight;
+                        this.isRunning = true;
+                        
+                        this.startBtn.disabled = true;
+                        this.stopBtn.disabled = false;
+                        
+                        this.updateStatus('Camera Active', true);
+                        this.processVideoFrame();
+                    };
+                } catch (error) {
+                    this.showAlert('Camera access denied. Please check permissions.', 'error');
+                }
+            }
+
+            stopCamera() {
+                this.isRunning = false;
+                if (this.video.srcObject) {
+                    const tracks = this.video.srcObject.getTracks();
+                    tracks.forEach(track => track.stop());
+                    this.video.srcObject = null;
+                }
+
+                this.startBtn.disabled = false;
+                this.stopBtn.disabled = true;
+                this.listenBtn.disabled = true;
+                this.stopListenBtn.disabled = true;
+                this.isListening = false;
+
+                this.updateStatus('Camera Stopped', false);
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            }
+
+            async startListening() {
+                try {
+                    const response = await fetch('/api/start-listening', { method: 'POST' });
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.isListening = true;
+                        this.listenBtn.disabled = true;
+                        this.stopListenBtn.disabled = false;
+                        this.showAlert('🎤 Listening started...', 'success');
+                    }
+                } catch (error) {
+                    this.showAlert('Failed to start listening', 'error');
+                }
+            }
+
+            async stopListening() {
+                try {
+                    const response = await fetch('/api/stop-listening', { method: 'POST' });
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.isListening = false;
+                        this.listenBtn.disabled = false;
+                        this.stopListenBtn.disabled = true;
+                        this.showAlert('🔇 Listening stopped', 'info');
+                    }
+                } catch (error) {
+                    this.showAlert('Failed to stop listening', 'error');
+                }
+            }
+
+            async processVideoFrame() {
+                if (!this.isRunning) return;
+
+                const startTime = Date.now();
+                
+                await this.faceMesh.send({ image: this.video });
+                
+                const frameTime = Date.now() - startTime;
+                this.updateFrameMetrics(frameTime);
+
+                requestAnimationFrame(() => this.processVideoFrame());
+            }
+
+            onFaceMeshResults(results) {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                    const landmarks = results.multiFaceLandmarks[0];
+                    this.drawLipVisualization(landmarks);
+
+                    if (this.isListening) {
+                        this.captureAndPredict(landmarks);
+                    }
+                }
+            }
+
+            drawLipVisualization(landmarks) {
+                // Draw lip outline with dotted lines
+                this.ctx.strokeStyle = 'rgba(0, 212, 255, 0.8)';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([5, 5]);
+
+                // Upper lip
+                const upperLip = [61, 40, 39, 37, 0, 267, 269, 270, 409];
+                this.drawLandmarkPath(landmarks, upperLip);
+
+                // Lower lip
+                const lowerLip = [0, 17, 314, 405, 320, 307, 375, 321, 308, 324, 318, 402, 317, 14, 87];
+                this.drawLandmarkPath(landmarks, lowerLip);
+
+                // Draw points
+                this.ctx.fillStyle = 'rgba(255, 0, 110, 0.9)';
+                this.ctx.setLineDash([]);
+                
+                this.lipLandmarks.forEach(index => {
+                    if (index < landmarks.length) {
+                        const x = landmarks[index].x * this.canvas.width;
+                        const y = landmarks[index].y * this.canvas.height;
+                        
+                        this.ctx.beginPath();
+                        this.ctx.arc(x, y, 3, 0, 2 * Math.PI);
+                        this.ctx.fill();
+                    }
+                });
+            }
+
+            drawLandmarkPath(landmarks, indices) {
+                this.ctx.beginPath();
+                indices.forEach((index, i) => {
+                    if (index < landmarks.length) {
+                        const x = landmarks[index].x * this.canvas.width;
+                        const y = landmarks[index].y * this.canvas.height;
+                        
+                        if (i === 0) {
+                            this.ctx.moveTo(x, y);
+                        } else {
+                            this.ctx.lineTo(x, y);
+                        }
+                    }
+                });
+                this.ctx.stroke();
+            }
+
+            async captureAndPredict(landmarks) {
+                try {
+                    // Get canvas frame as base64
+                    const imageData = this.canvas.toDataURL('image/jpeg', 0.8);
+
+                    const startTime = Date.now();
+                    
+                    const response = await fetch('/api/predict', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ frame: imageData })
+                    });
+
+                    this.inferenceTime = Date.now() - startTime;
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        
+                        if (data.success && data.confidence >= this.confidenceThreshold) {
+                            this.updatePrediction(data.prediction, data.confidence, data.history);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Prediction error:', error);
+                }
+            }
+
+            updatePrediction(word, confidence, history) {
+                // Update prediction display
+                this.predictionText.textContent = word.toUpperCase();
+                this.predictionText.style.color = this.getColorByConfidence(confidence);
+                
+                const percentage = Math.round(confidence * 100);
+                this.confidenceValue.textContent = percentage + '%';
+                this.confidenceFill.style.width = percentage + '%';
+
+                // Update history
+                if (history && history.length > 0) {
+                    this.updateHistoryDisplay(history);
+                    this.predictionCountValue.textContent = history.length;
+                }
+            }
+
+            updateHistoryDisplay(history) {
+                let html = '';
+                history.forEach((item, index) => {
+                    const confidence = Math.round(item.confidence * 100);
+                    html += `
+                        <div class="history-item">
+                            <div class="history-text">${(index + 1)}. ${item.text.toUpperCase()}</div>
+                            <div class="history-confidence">Confidence: ${confidence}%</div>
+                        </div>
+                    `;
+                });
+                this.historyList.innerHTML = html || '<div style="text-align: center; color: var(--text-secondary);">No predictions yet</div>';
+            }
+
+            updateFrameMetrics(frameTime) {
+                this.frameCount++;
+                const currentTime = Date.now();
+                const elapsed = currentTime - this.lastFrameTime;
+
+                if (elapsed >= 1000) {
+                    this.fps = Math.round(this.frameCount * 1000 / elapsed);
+                    this.frameCount = 0;
+                    this.lastFrameTime = currentTime;
+                    this.fpsValue.textContent = this.fps;
+                }
+
+                this.inferenceTimeValue.textContent = this.inferenceTime;
+            }
+
+            async clearHistory() {
+                try {
+                    await fetch('/api/clear-history', { method: 'POST' });
+                    this.historyList.innerHTML = '<div style="text-align: center; color: var(--text-secondary);">No predictions yet</div>';
+                    this.predictionCountValue.textContent = '0';
+                    this.showAlert('History cleared!', 'success');
+                } catch (error) {
+                    this.showAlert('Failed to clear history', 'error');
+                }
+            }
+
+            updateStatus(text, isActive) {
+                this.statusText.textContent = text;
+                if (isActive) {
+                    this.statusIndicator.classList.remove('inactive', 'error');
+                } else {
+                    this.statusIndicator.classList.add('inactive');
+                }
+            }
+
+            getColorByConfidence(confidence) {
+                if (confidence >= 0.8) return '#00ff88'; // Green
+                if (confidence >= 0.6) return '#00d4ff'; // Cyan
+                if (confidence >= 0.4) return '#ffaa00'; // Orange
+                return '#ff4455'; // Red
+            }
+
+            showAlert(message, type) {
+                this.alertEl.textContent = message;
+                this.alertEl.className = `alert ${type}`;
+                this.alertEl.style.display = 'block';
+
+                setTimeout(() => {
+                    this.alertEl.style.display = 'none';
+                }, 3000);
+            }
+
+            showLoading(show) {
+                if (show) {
+                    this.loadingContainer.classList.add('active');
+                } else {
+                    this.loadingContainer.classList.remove('active');
+                }
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            new AdvancedLipReaderSystem();
+        });
+    </script>
+</body>
+</html>
